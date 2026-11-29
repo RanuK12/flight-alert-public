@@ -21,7 +21,7 @@ const fl = (dep, ret, price = 480) => ({
 });
 const pro = (id) => col('Entitlement').create({ telegramUserId: String(id), plan: 'pro', searchesUsed: 0,
   proUntil: new Date(clock.now().getTime() + 20 * 24 * HOUR).toISOString() });
-const route = (id, extra) => col('Route').create({ telegramUserId: String(id), telegramChatId: String(id),
+const route = (id, extra) => col('Route').create({ notify: 'drop', telegramUserId: String(id), telegramChatId: String(id),
   origin: 'EZE', destination: 'MAD', outboundDate: '2026-12-10', returnDate: null, priceThreshold: 500, paused: false, ...extra });
 
 beforeEach(() => {

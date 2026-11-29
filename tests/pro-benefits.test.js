@@ -171,7 +171,7 @@ describe('alerta instantánea', () => {
   async function route(id, extra = {}) {
     return col('Route').create({
       telegramUserId: String(id), telegramChatId: String(id), origin: 'EZE', destination: 'MAD',
-      tripType: 'oneway', outboundDate: '2026-12-10', returnDate: null, priceThreshold: 500, paused: false, ...extra,
+      tripType: 'oneway', outboundDate: '2026-12-10', returnDate: null, priceThreshold: 500, paused: false, notify: 'drop', ...extra,
     });
   }
 
@@ -262,7 +262,7 @@ test('el precio de muestra sobrevive un reinicio (Mongo)', async () => {
 describe('alerta instantánea: dedup y outbox', () => {
   const route = (id) => col('Route').create({
     telegramUserId: String(id), telegramChatId: String(id), origin: 'EZE', destination: 'MAD',
-    tripType: 'oneway', outboundDate: '2026-12-10', returnDate: null, priceThreshold: 500, paused: false,
+    tripType: 'oneway', outboundDate: '2026-12-10', returnDate: null, priceThreshold: 500, paused: false, notify: 'drop',
   });
   test('banda de precio ±1 % (mín. 1)', () => {
     expect(instant.priceBand(480)).toEqual({ $gte: 475.2, $lte: 484.8 });

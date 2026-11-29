@@ -271,7 +271,7 @@ describe('tick de alertas guarda el mejor precio siempre', () => {
     process.env.DUFFEL_ACCESS_TOKEN = 'duffel_test_x';
     routeAxios(450);
     await col('Entitlement').create({ telegramUserId: '1', plan: 'pro', searchesUsed: 0, proUntil: '2026-12-31T00:00:00Z' });
-    await col('Route').create({ telegramUserId: '1', origin: 'ROS', destination: 'MAD', tripType: 'oneway', flexMonth: '2026-12', outboundDate: '2026-12-01', priceThreshold: 100, paused: false });
+    await col('Route').create({ notify: 'drop', telegramUserId: '1', origin: 'ROS', destination: 'MAD', tripType: 'oneway', flexMonth: '2026-12', outboundDate: '2026-12-01', priceThreshold: 100, paused: false });
     await instant.run({ sendMessage: jest.fn() });
     const r = await col('Route').findOne({ telegramUserId: '1' });
     expect(r.lastPriceEur).toBeGreaterThan(100);

@@ -149,7 +149,8 @@ async function vipNudge(bot, userId, chatId, lang) {
   const now = clock.now();
   const uid = String(userId);
   const deals = (await col('Route').find({ telegramUserId: uid, paused: false }).lean())
-    .filter((r) => !r.deletedAt && Number(r.priceThreshold) > 0 && Number(r.lastPriceEur) > 0
+    // Solo alertas en modo "cuando baje": las de "solo resumen" tampoco avisarían al instante con VIP.
+    .filter((r) => !r.deletedAt && r.notify !== 'daily' && Number(r.priceThreshold) > 0 && Number(r.lastPriceEur) > 0
       && Number(r.lastPriceEur) <= Number(r.priceThreshold) && r.foundAt && isFresh({ foundAt: r.foundAt }, now))
     .sort((a, b) => (a.lastPriceEur - a.priceThreshold) - (b.lastPriceEur - b.priceThreshold));
   if (!deals.length) return false;

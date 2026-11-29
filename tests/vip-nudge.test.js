@@ -14,7 +14,7 @@ const webSession = require('../src/web/webSession');
 
 const NOW = '2026-10-24T15:00:00.000Z';
 const ago = (h) => new Date(Date.parse(NOW) - h * 3600000).toISOString();
-const DEAL = { origin: 'COR', destination: 'MAD', tripType: 'roundtrip', outboundDate: '2026-11-10', returnDate: '2026-11-24', priceThreshold: 1200, lastPriceEur: 1069, foundAt: ago(5) };
+const DEAL = { origin: 'COR', destination: 'MAD', tripType: 'roundtrip', notify: 'drop', outboundDate: '2026-11-10', returnDate: '2026-11-24', priceThreshold: 1200, lastPriceEur: 1069, foundAt: ago(5) };
 const ABOVE = { ...DEAL, destination: 'BCN', priceThreshold: 900, lastPriceEur: 1127 };
 
 async function seed(id, routes, plan = 'free', lang = 'es') {
@@ -64,6 +64,11 @@ test('sin precio bajo el techo, Pro, o pagos apagados: no hay aviso', async () =
   await seed(3, [DEAL]);
   expect((await daily.runDailyDigest({})).nudged).toBe(0);
   expect(nudges()).toHaveLength(0);
+});
+
+test('alerta en modo "solo resumen": no se le ofrece aviso instantáneo', async () => {
+  await seed(1, [{ ...DEAL, notify: 'daily' }]);
+  expect((await daily.runDailyDigest({})).nudged).toBe(0);
 });
 
 test('precio viejo no cuenta como oferta', async () => {

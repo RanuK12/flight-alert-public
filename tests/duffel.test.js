@@ -154,7 +154,7 @@ describe('Travelpayouts + relleno Duffel', () => {
 describe('re-verificación antes de avisar', () => {
   async function setup(threshold = 500, lang) {
     await col('Entitlement').create({ telegramUserId: '1', plan: 'pro', searchesUsed: 0, proUntil: '2026-12-31T00:00:00Z' });
-    await col('Route').create({ telegramUserId: '1', telegramChatId: '1', origin: 'MEX', destination: 'MAD', tripType: 'oneway', outboundDate: '2026-12-10', returnDate: null, priceThreshold: threshold, paused: false, ...(lang ? { lang } : {}) });
+    await col('Route').create({ notify: 'drop', telegramUserId: '1', telegramChatId: '1', origin: 'MEX', destination: 'MAD', tripType: 'oneway', outboundDate: '2026-12-10', returnDate: null, priceThreshold: threshold, paused: false, ...(lang ? { lang } : {}) });
   }
   test('Duffel distinto y bajo el techo: manda el precio verificado', async () => {
     process.env.DUFFEL_ACCESS_TOKEN = 'duffel_test_x';
@@ -254,7 +254,7 @@ describe('blindaje de producción (OVERSEER)', () => {
 
   test('precio de 152 h vía instant.run: no avisa (con y sin Duffel)', async () => {
     await col('Entitlement').create({ telegramUserId: '1', plan: 'pro', searchesUsed: 0, proUntil: '2026-12-31T00:00:00Z' });
-    await col('Route').create({ telegramUserId: '1', telegramChatId: '1', origin: 'MEX', destination: 'MAD', tripType: 'oneway', outboundDate: '2026-12-10', returnDate: null, priceThreshold: 500, paused: false });
+    await col('Route').create({ notify: 'drop', telegramUserId: '1', telegramChatId: '1', origin: 'MEX', destination: 'MAD', tripType: 'oneway', outboundDate: '2026-12-10', returnDate: null, priceThreshold: 500, paused: false });
     routeAxios({ tp: tpRows({ o: 'MEX', d: 'MAD' }, 300, 152) });
     expect((await instant.run({})).sent).toBe(0);
     process.env.DUFFEL_ACCESS_TOKEN = 'duffel_live_x';
@@ -270,7 +270,7 @@ describe('blindaje de producción (OVERSEER)', () => {
     process.env.DUFFEL_MAX_PER_MIN = '100';
     await col('Entitlement').create({ telegramUserId: '1', plan: 'pro', searchesUsed: 0, proUntil: '2026-12-31T00:00:00Z' });
     for (const d of ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']) {
-      await col('Route').create({ telegramUserId: '1', telegramChatId: '1', origin: 'MEX', destination: 'MAD', tripType: 'oneway', outboundDate: d, returnDate: null, priceThreshold: 500, paused: false });
+      await col('Route').create({ notify: 'drop', telegramUserId: '1', telegramChatId: '1', origin: 'MEX', destination: 'MAD', tripType: 'oneway', outboundDate: d, returnDate: null, priceThreshold: 500, paused: false });
     }
     routeAxios({ duffelImpl: async () => offerResponse(470, 'EUR') });
     await instant.run({});
