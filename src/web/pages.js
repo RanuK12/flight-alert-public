@@ -167,4 +167,20 @@ function maintenance(opts = {}) {
   return layout('Mantenimiento', `<p>${copy.maintenance}</p>`, { nonce: opts.nonce });
 }
 
-module.exports = { home, pro, proLang, listo, maintenance };
+const VIP_COPY = {
+  es: { title: 'Pase Cazador VIP · 14 días', price: '$1 USD / 1 €', items: ['Alertas instantáneas apenas cae una tarifa (sin esperar a las 21h)', 'Búsquedas ilimitadas y hasta 30 rutas activas', 'Pago único: sin renovación automática'], btn: 'Pagar $1 con Apple Pay, Google Pay o tarjeta →', note: 'Pago seguro con Stripe. Si entraste desde la web, al terminar te damos un link para conectarlo con tu Telegram.' },
+  en: { title: 'VIP Hunter Pass · 14 days', price: '$1 USD / €1', items: ['Instant alerts the moment a fare drops (no waiting for the 9pm digest)', 'Unlimited searches and up to 30 active routes', 'One-time payment: no auto-renewal'], btn: 'Pay $1 with Apple Pay, Google Pay or card →', note: 'Secure payment by Stripe. If you came from the web, we give you a link to connect it to your Telegram afterwards.' },
+  pt: { title: 'Passe Caçador VIP · 14 dias', price: '$1 USD / 1 €', items: ['Alertas instantâneos assim que uma tarifa cai (sem esperar o resumo das 21h)', 'Buscas ilimitadas e até 30 rotas ativas', 'Pagamento único: sem renovação automática'], btn: 'Pagar $1 com Apple Pay, Google Pay ou cartão →', note: 'Pagamento seguro pela Stripe. Se você veio pela web, depois te damos um link para conectar ao seu Telegram.' },
+};
+
+function vipConfirm(opts = {}) {
+  const lang = VIP_COPY[opts.lang] ? opts.lang : 'es';
+  const t = VIP_COPY[lang];
+  const body = `<h1>${esc(t.title)}</h1><p class="lead"><strong>${esc(t.price)}</strong></p>`
+    + `<ul>${t.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`
+    + `<form method="post" action="/vip"><button class="btn btn--primary" type="submit" style="width:100%;min-height:48px">${esc(t.btn)}</button></form>`
+    + `<p class="fine">${esc(t.note)}</p>`;
+  return layout(t.title, body, { nonce: opts.nonce, lang, head: '<meta name="robots" content="noindex">' });
+}
+
+module.exports = { home, pro, proLang, listo, maintenance, vipConfirm };

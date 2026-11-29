@@ -130,7 +130,7 @@ function createApp() {
     const ip = clientIp(req);
     // Páginas públicas: admiten ráfagas (120/min). El resto sigue estricto (20/min).
     // La Mini App hace varias llamadas por pantalla: mismo cupo que las páginas.
-    const page = (req.method === 'GET' && (['/', '/es', '/en', '/pt', '/pro', '/pro/listo'].includes(req.path) || Boolean(seo.byPath(req.path)))) || req.path === '/app' || req.path.startsWith('/app/');
+    const page = (req.method === 'GET' && (['/', '/es', '/en', '/pt', '/pro', '/vip', '/pro/listo'].includes(req.path) || Boolean(seo.byPath(req.path)))) || req.path === '/app' || req.path.startsWith('/app/');
     const bucket = page ? 'ip-page' : 'ip';
     const limit = page ? 120 : 20;
     if (rateLimit.limited(bucket, String(ip), limit, 60 * 1000)) {
@@ -232,6 +232,67 @@ function createApp() {
     const lang = req.path.startsWith('/en/') ? 'en' : 'es';
     const price = await seo.cachedPrice(db, route.origen_iata, route.destino_iata);
     return res.type('html').send(seo.routePage(route, lang, price, res.locals.cspNonce));
+  });
+
+  // /vip: el botón del bot trae ?s=<token firmado> y va directo a Stripe (1 toque; los botones
+  // inline de Telegram no generan previews). Sin token (landing, crawlers, previews de links) se
+  // muestra una confirmación con botón POST: un GET anónimo nunca crea una sesión de Stripe.
+  async function startVip(req, res, tgUserId) {
+    const ip = clientIp(req);
+    if (rateLimit.limited('checkout', ip, 8, 60 * 60 * 1000)) {
+      return res.status(429).type('text/plain').send('Esperá un toque');
+    }
+    const hash = deviceHash(req, res);
+    const geo = await ipCountry(req);
+    const currency = require('./services/country').EU.has(String(geo || '').toUpperCase()) ? 'EUR' : 'USD';
+    const base = require('./config/site').baseUrl();
+    try {
+      await funnel.record({
+        event: 'pro_checkout_open',
+        userId: tgUserId || hash,
+        origin: 'vip14',
+        method: 'stripe',
+        interval: 'once_14d',
+      });
+      const externalReference = await link.newReference('stripe', {
+        webUserKey: hash,
+        telegramUserId: tgUserId,
+        currency,
+        origin: 'vip14',
+      });
+      const session = await stripePay.createTrialPassCheckout({
+        externalReference,
+        currency,
+        successUrl: `${base}/pro/listo`,
+        cancelUrl: `${base}/#precios`,
+      });
+      if (!session || !session.url) return res.redirect(302, '/pro');
+      return res.redirect(303, session.url);
+    } catch (err) {
+      logger.error('vip checkout', err);
+      return res.redirect(302, '/pro');
+    }
+  }
+
+  app.get('/vip', async (req, res) => {
+    if (flags.kill()) return res.status(503).type('html').send(pages.maintenance({ nonce: res.locals.cspNonce }));
+    if (!flags.stripe()) return res.redirect(302, '/pro');
+    if (req.query && req.query.s) {
+      const parsed = webSession.verifySession(String(req.query.s));
+      if (parsed) {
+        webSession.setCookie(res, String(req.query.s));
+        return startVip(req, res, parsed.userId);
+      }
+    }
+    res.set('X-Robots-Tag', 'noindex');
+    return res.type('html').send(pages.vipConfirm({ nonce: res.locals.cspNonce, lang: req.query && req.query.lang }));
+  });
+
+  app.post('/vip', async (req, res) => {
+    if (flags.kill()) return res.status(503).type('html').send(pages.maintenance({ nonce: res.locals.cspNonce }));
+    if (!flags.stripe()) return res.redirect(302, '/pro');
+    const sess = webSession.sessionFromRequest(req);
+    return startVip(req, res, sess ? sess.userId : null);
   });
 
   app.get('/pro', async (req, res) => {

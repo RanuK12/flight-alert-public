@@ -21,7 +21,7 @@ const schema = new mongoose.Schema({
   sessionId: { type: String, default: null, index: true },
   origin: { type: String, default: null },
   method: { type: String, enum: ['card', 'mp', 'stripe', 'stars', null], default: null },
-  interval: { type: String, enum: ['monthly', 'annual', null], default: null },
+  interval: { type: String, enum: ['monthly', 'annual', 'once_14d', null], default: null },
   subscriptionId: { type: String, default: null },
   at: { type: String, required: true, index: true },
 }, { timestamps: true });

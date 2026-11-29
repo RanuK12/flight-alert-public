@@ -165,7 +165,7 @@ function sitemap() {
 }
 
 function robots() {
-  return `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /app/api\nDisallow: /webhooks/\nDisallow: /pro/checkout\n\nSitemap: ${baseUrl()}/sitemap.xml\n`;
+  return `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /app/api\nDisallow: /webhooks/\nDisallow: /pro/checkout\nDisallow: /vip\n\nSitemap: ${baseUrl()}/sitemap.xml\n`;
 }
 
 /** Cache-Control para HTML público. Nunca en /app/api, /admin, /webhooks ni checkout. */

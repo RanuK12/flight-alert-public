@@ -7,6 +7,7 @@ const funnel = require('../funnel');
 const { savePending } = require('./pending');
 const { paymentsMode, assertStripeKey } = require('./mode');
 const { notifyCharge } = require('./notify');
+const logger = require('../../utils/logger');
 
 function stripeClient() {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -84,6 +85,61 @@ async function createCheckout({
   return stripe.checkout.sessions.create(session);
 }
 
+async function createTrialPassCheckout({
+  externalReference,
+  currency = 'USD',
+  successUrl,
+  cancelUrl,
+}) {
+  const stripe = stripeClient();
+  const cur = String(currency || 'USD').toUpperCase() === 'EUR' ? 'eur' : 'usd';
+  const meta = {
+    external_reference: externalReference,
+    plan: 'vip14d',
+    empleado: 'flightalert',
+  };
+  return stripe.checkout.sessions.create({
+    mode: 'payment',
+    client_reference_id: externalReference,
+    metadata: meta,
+    payment_intent_data: {
+      description: 'Flight Alert — Pase Cazador VIP 14 días',
+      metadata: meta,
+    },
+    allow_promotion_codes: true,
+    line_items: [{
+      quantity: 1,
+      price_data: {
+        currency: cur,
+        unit_amount: 100,
+        product_data: {
+          name: cur === 'eur' ? 'Flight Alert — Pase Cazador VIP (14 días)' : 'Flight Alert — 14-Day VIP Hunter Pass',
+          description: cur === 'eur'
+            ? 'Alertas instantáneas sin esperar a las 21h y búsquedas ilimitadas durante 14 días (pago único, sin renovación automática).'
+            : 'Instant fare-drop alerts & unlimited route searches for 14 days (one-time $1 pass, no auto-renewal).',
+        },
+      },
+    }],
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+  });
+}
+
+// Quien pagó el pase se entera por Telegram en el momento, no solo en /pro/listo.
+async function notifyVipUser(userId, untilDate) {
+  try {
+    const bot = require('../../bot').getBot();
+    if (!bot) return false;
+    const { send } = require('../../bot/notifier');
+    const hasta = untilDate.toISOString().slice(0, 10).split('-').reverse().join('/');
+    await send(bot, userId, `✅ Pase Cazador VIP activo hasta el ${hasta}. Desde ahora las alertas te llegan apenas cae la tarifa, sin esperar al resumen. Creá rutas con /start.`);
+    return true;
+  } catch (err) {
+    logger.warn('aviso vip al usuario', { error: err.message });
+    return false;
+  }
+}
+
 async function metadataRef(stripe, obj) {
   if (obj.object === 'subscription' && obj.metadata && obj.metadata.external_reference) {
     return String(obj.metadata.external_reference);
@@ -151,7 +207,11 @@ async function handleWebhook(req) {
       if (!existing) await alert();
       return { status: 200, pendingLink: true };
     }
-    const result = await entitlements.activatePro(userId, 'stripe', chargeRef, entitlements.proUntilFromNow(), { source: 'stripe' });
+    const isVip14 = Boolean(obj.metadata && obj.metadata.plan === 'vip14d');
+    const untilDate = isVip14
+      ? new Date(clock.now().getTime() + 14 * 86400 * 1000)
+      : entitlements.proUntilFromNow();
+    const result = await entitlements.activatePro(userId, 'stripe', chargeRef, untilDate, { source: 'stripe' });
     if (currency) {
       await col('Entitlement').updateOne(
         { telegramUserId: String(userId) },
@@ -164,12 +224,13 @@ async function handleWebhook(req) {
           event: 'pro_paid',
           userId,
           method: 'stripe',
-          interval: 'monthly',
+          interval: isVip14 ? 'once_14d' : 'monthly',
           origin: checkout && checkout.origin ? checkout.origin : null,
           subscriptionId: String(obj.subscription || event.id || chargeRef),
         });
       }
       await alert();
+      if (isVip14) await notifyVipUser(userId, untilDate);
     }
     return { status: 200, duplicate: Boolean(result.duplicate) };
   }
@@ -193,4 +254,4 @@ async function handleWebhook(req) {
   return { status: 200, ignored: true };
 }
 
-module.exports = { createCheckout, handleWebhook, stripeClient };
+module.exports = { createCheckout, createTrialPassCheckout, handleWebhook, stripeClient };

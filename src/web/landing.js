@@ -844,6 +844,7 @@ function renderLanding(ctx = {}) {
     + '</ul>'
     + `<div class="plan-raw-items" hidden><ul>${t.proItems.map((item) => `<li>${esc(item)}</li>`).join('')}</ul><p>${esc(t.trial)}</p>${t.stars ? `<p>${esc(t.stars)}</p>` : ''}</div>`
     + `<a class="btn btn--primary" href="/pro">${esc(t.proBtn)}</a>`
+    + `<a class="btn btn--ghost" style="margin-top:10px;width:100%;justify-content:center" href="/vip">${esc(({ en: '⚡ Try 14-Day VIP Hunter Pass ($1)', pt: '⚡ Testar Passe VIP 14 dias ($1)' }[lang] || '⚡ Probar Pase Cazador 14 días por $1 / 1 €'))}</a>`
     + '</article></div>'
     + `<fieldset class="ccy-pick" id="country-preview" data-detected="${region}"><legend>${({ en: 'Currency', pt: 'Moeda' }[lang] || 'Moneda')}</legend><div role="radiogroup" aria-label="${({ en: 'Currency', pt: 'Moeda' }[lang] || 'Moneda')}" class="ccy-group">${options}</div></fieldset>`
     + `<p class="fine">${esc(t.previewNote)}</p>`
