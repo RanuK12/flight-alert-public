@@ -137,3 +137,13 @@ test('GET /vip con link del resumen diario (vip-link) va directo y sin cookie de
   const checkout = await col('Checkout').findOne({ externalReference: ref });
   expect(String(checkout.telegramUserId)).toBe('777');
 });
+
+test('IndexNow: sirve la clave solo si coincide con INDEXNOW_KEY', async () => {
+  process.env.INDEXNOW_KEY = 'a'.repeat(32);
+  const ok = await request(createApp(), 'GET', `/${'a'.repeat(32)}.txt`);
+  expect(ok.status).toBe(200);
+  expect(ok.body).toBe('a'.repeat(32));
+  const bad = await request(createApp(), 'GET', `/${'b'.repeat(32)}.txt`);
+  expect(bad.status).toBe(404);
+  delete process.env.INDEXNOW_KEY;
+});

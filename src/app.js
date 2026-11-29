@@ -111,6 +111,12 @@ function createApp() {
   });
 
   app.get('/favicon.ico', (_req, res) => res.status(204).end());
+  // IndexNow (Bing/Yandex/Seznam): la clave es pública por diseño y vive en INDEXNOW_KEY.
+  app.get('/:key([0-9a-f]{32}).txt', (req, res, next) => {
+    if (!process.env.INDEXNOW_KEY || req.params.key !== process.env.INDEXNOW_KEY) return next();
+    return res.type('text/plain').send(process.env.INDEXNOW_KEY);
+  });
+
   app.get('/robots.txt', (_req, res) => {
     res.set('Cache-Control', 'public, max-age=3600');
     res.type('text/plain').send(seo.robots());
