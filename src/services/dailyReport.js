@@ -126,6 +126,57 @@ async function legacySummary(bot, userId, chatId) {
   return { chats: [chatId], count: ranked.length };
 }
 
+// Aviso VIP para usuarios free: solo cuando una de SUS alertas ya está en o bajo su techo (el free
+// no recibe alertas instantáneas, se entera en este resumen). Máximo uno cada 7 días por usuario.
+const NUDGE_DAYS = 7;
+const NUDGE = {
+  es: {
+    text: '🔔 {o} → {d} está en €{p}, por debajo de tu techo de €{t}.\nEn el plan gratis te enteras en este resumen; con el Pase VIP te aviso en el momento en que baja.\nPago único de $1 por 14 días, sin renovación automática.',
+    btn: '⚡ Activar 14 días por $1',
+  },
+  en: {
+    text: '🔔 {o} → {d} is at €{p}, below your €{t} ceiling.\nOn the free plan you only hear about it in this summary; with the VIP Pass I tell you the moment it drops.\nOne-time $1 for 14 days, no auto-renewal.',
+    btn: '⚡ Get 14 days for $1',
+  },
+  pt: {
+    text: '🔔 {o} → {d} está em €{p}, abaixo do seu teto de €{t}.\nNo plano grátis você só fica sabendo neste resumo; com o Passe VIP eu aviso na hora em que cai.\nPagamento único de $1 por 14 dias, sem renovação automática.',
+    btn: '⚡ Ativar 14 dias por $1',
+  },
+};
+
+async function vipNudge(bot, userId, chatId, lang) {
+  if (!flags.stripe()) return false;
+  const now = clock.now();
+  const uid = String(userId);
+  const deals = (await col('Route').find({ telegramUserId: uid, paused: false }).lean())
+    .filter((r) => !r.deletedAt && Number(r.priceThreshold) > 0 && Number(r.lastPriceEur) > 0
+      && Number(r.lastPriceEur) <= Number(r.priceThreshold) && r.foundAt && isFresh({ foundAt: r.foundAt }, now))
+    .sort((a, b) => (a.lastPriceEur - a.priceThreshold) - (b.lastPriceEur - b.priceThreshold));
+  if (!deals.length) return false;
+  const since = new Date(now.getTime() - NUDGE_DAYS * 86400000).toISOString();
+  if (await col('Notification').findOne({ telegramUserId: uid, kind: 'vip_nudge', sentAtIso: { $gte: since } })) return false;
+  const r = deals[0];
+  const T = NUDGE[lang] || NUDGE.es;
+  const text = T.text.replace('{o}', r.origin).replace('{d}', r.destination)
+    .replace('{p}', Math.round(r.lastPriceEur)).replace('{t}', Math.round(r.priceThreshold));
+  const url = `${require('../config/site').baseUrl()}/vip?s=${encodeURIComponent(require('../web/webSession').signVipLink(uid))}`;
+  await notifier.send(bot, chatId, text, { reply_markup: { inline_keyboard: [[{ text: T.btn, url }]] } });
+  await col('Notification').create({
+    telegramUserId: uid,
+    alertId: r._id ? String(r._id) : null,
+    origin: r.origin,
+    destination: r.destination,
+    departureDate: r.bestDepartureDate || r.outboundDate || '',
+    returnDate: r.bestReturnDate || r.returnDate || null,
+    price: Number(r.lastPriceEur),
+    currency: 'EUR',
+    sentAtIso: now.toISOString(),
+    kind: 'vip_nudge',
+    status: 'sent',
+  });
+  return true;
+}
+
 async function runDailyDigest(bot) {
   if (flags.kill()) return { skipped: true };
   const freeDigest = Boolean(plans.current().free.digestEnabled);
@@ -133,6 +184,7 @@ async function runDailyDigest(bot) {
   // Un solo presupuesto por corrida (concurrencia, Duffel total, deadline) compartido entre usuarios.
   const budget = pdfOn() ? reportData.createBudget(clock.now()) : undefined;
   let sent = 0;
+  let nudged = 0;
   for (const doc of docs) {
     const { plan } = await entitlements.planOf(doc.telegramUserId);
     const allowed = ['trial', 'pro', 'owner'].includes(plan) || (plan === 'free' && freeDigest);
@@ -155,8 +207,15 @@ async function runDailyDigest(bot) {
       await sendSummaryForUser(bot, doc.telegramUserId, chatId);
     }
     sent += 1;
+    if (plan === 'free') {
+      try {
+        if (await vipNudge(bot, doc.telegramUserId, chatId, (user && user.lang) || (routes.find((r) => r.lang) || {}).lang || 'es')) nudged += 1;
+      } catch (err) {
+        logger.warn('vip_nudge', { error: err.message });
+      }
+    }
   }
-  return budget ? { sent, stats: budget.stats } : { sent };
+  return budget ? { sent, nudged, stats: budget.stats } : { sent, nudged };
 }
 
-module.exports = { sendSummaryForUser, runDailyDigest, rowsFromRoutes, setRenderer };
+module.exports = { sendSummaryForUser, runDailyDigest, rowsFromRoutes, setRenderer, vipNudge, NUDGE };

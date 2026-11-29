@@ -48,6 +48,28 @@ function verify(token) {
   return s ? s.userId : null;
 }
 
+// Link de un solo uso posible: arrancar el checkout de $1 (vip14d) para ESE usuario de Telegram.
+// Clave HMAC separada ("vip-link:"), nunca va a cookie ni abre /pro: sirve en mensajes que se leen
+// horas después (el resumen diario), donde el token de sesión de 15 min ya habría vencido.
+const vipMac = (v) => crypto.createHmac('sha256', `vip-link:${secret()}`).update(v).digest('base64url');
+
+function signVipLink(telegramUserId, hours = 72) {
+  const body = Buffer.from(JSON.stringify({ u: String(telegramUserId), exp: clock.now().getTime() + hours * 3600 * 1000 })).toString('base64url');
+  return `v.${body}.${vipMac(body)}`;
+}
+
+function verifyVipLink(token) {
+  const [tag, body, sig] = String(token || '').split('.');
+  if (tag !== 'v' || !body || !sig) return null;
+  const want = Buffer.from(vipMac(body));
+  const got = Buffer.from(sig);
+  if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
+  let p;
+  try { p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); } catch { return null; }
+  if (!p || !/^\d{1,20}$/.test(String(p.u)) || !(Number(p.exp) > clock.now().getTime())) return null;
+  return String(p.u);
+}
+
 function readCookie(req) {
   const hit = String(req.headers.cookie || '').split(';').map((x) => x.trim()).find((x) => x.startsWith(`${COOKIE}=`));
   return hit ? decodeURIComponent(hit.slice(COOKIE.length + 1)) : '';
@@ -67,4 +89,4 @@ function sessionFromRequest(req) {
   return verifySession(readCookie(req));
 }
 
-module.exports = { sign, verify, verifySession, fromRequest, sessionFromRequest, setCookie, COOKIE };
+module.exports = { sign, verify, verifySession, fromRequest, sessionFromRequest, setCookie, signVipLink, verifyVipLink, COOKIE };

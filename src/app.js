@@ -278,6 +278,8 @@ function createApp() {
     if (flags.kill()) return res.status(503).type('html').send(pages.maintenance({ nonce: res.locals.cspNonce }));
     if (!flags.stripe()) return res.redirect(302, '/pro');
     if (req.query && req.query.s) {
+      const vipUser = webSession.verifyVipLink(String(req.query.s));
+      if (vipUser) return startVip(req, res, vipUser);
       const parsed = webSession.verifySession(String(req.query.s));
       if (parsed) {
         webSession.setCookie(res, String(req.query.s));

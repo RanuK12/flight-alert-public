@@ -129,3 +129,11 @@ test('webhook VIP: activa 14 días, embudo once_14d y DM al usuario', async () =
   const dm = sendMessage.mock.calls.find((c) => String(c[0]) === '555');
   expect(dm && dm[1]).toMatch(/VIP activo hasta/);
 });
+
+test('GET /vip con link del resumen diario (vip-link) va directo y sin cookie de /pro', async () => {
+  const res = await request(createApp(), 'GET', `/vip?s=${encodeURIComponent(webSession.signVipLink('777'))}`);
+  expect(res.status).toBe(303);
+  const ref = Stripe.sessionCreate.mock.calls[0][0].client_reference_id;
+  const checkout = await col('Checkout').findOne({ externalReference: ref });
+  expect(String(checkout.telegramUserId)).toBe('777');
+});
