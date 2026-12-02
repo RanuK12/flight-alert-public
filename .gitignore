@@ -3,4 +3,5 @@ node_modules/
 data/*
 !data/coverage.json
 *.log
-node_modules
+promo_videos/out/
+promo_videos/cache/

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1080, initial-scale=1" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    color: #e6f1ff;
+    -webkit-font-smoothing: antialiased;
+  }
+  :root {
+    --navy: #0a192f;
+    --card: rgba(14, 30, 56, 0.88);
+    --card2: rgba(17, 34, 64, 0.94);
+    --accent: #64ffda;
+    --accent-dark: #0a192f;
+    --red: #ff5c77;
+    --amber: #fbbf24;
+    --muted: #9eb0d0;
+    --line: rgba(100, 255, 218, 0.28);
+  }
+
+  /* Subtle dark scrims for crisp legibility over bright 4K B-roll */
+  .scrim-top {
+    position: absolute; top: 0; left: 0; width: 1080px; height: 520px;
+    background: linear-gradient(180deg, rgba(6, 15, 30, 0.84) 0%, rgba(6, 15, 30, 0.42) 55%, rgba(6, 15, 30, 0) 100%);
+  }
+  .scrim-bot {
+    position: absolute; bottom: 0; left: 0; width: 1080px; height: 820px;
+    background: linear-gradient(0deg, rgba(6, 15, 30, 0.88) 0%, rgba(6, 15, 30, 0.52) 55%, rgba(6, 15, 30, 0) 100%);
+  }
+
+  /* Progress bar inside safe zone top */
+  .progress-wrap {
+    position: absolute; top: 155px; left: 72px; width: 936px; height: 6px;
+    border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #38ef7d, #64ffda);
+    border-radius: 99px; box-shadow: 0 0 14px rgba(100, 255, 218, 0.8);
+  }
+
+  /* Brand pill top */
+  .brand-pill {
+    position: absolute; top: 185px; left: 72px;
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 12px 22px; border-radius: 999px;
+    background: rgba(10, 25, 47, 0.82); border: 1.5px solid rgba(100, 255, 218, 0.42);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+  .brand-pill .dot {
+    width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .brand-pill span { font-size: 24px; font-weight: 700; letter-spacing: 0.01em; color: #f4f9ff; }
+  .brand-pill small { font-size: 21px; font-weight: 600; color: var(--accent); margin-left: 6px; }
+
+  .tag-pill {
+    position: absolute; top: 185px; right: 72px;
+    padding: 12px 22px; border-radius: 999px;
+    background: rgba(100, 255, 218, 0.16); border: 1.5px solid var(--accent);
+    font-size: 22px; font-weight: 800; color: var(--accent); letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Stage container inside vertical safe zone y: 265..1140 */
+  .stage {
+    position: absolute; top: 270px; left: 56px; width: 968px; height: 880px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .act {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    opacity: 0; transform: translateY(26px) scale(0.97);
+    pointer-events: none;
+  }
+
+  /* ACT 1: SHOCK HOOK */
+  .hook-eyebrow {
+    font-size: 28px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--accent); margin-bottom: 18px;
+    padding: 10px 24px; border-radius: 999px;
+    background: rgba(10, 25, 47, 0.85); border: 1.5px solid var(--line);
+  }
+  .hook-title {
+    font-size: 68px; font-weight: 900; line-height: 1.06; text-align: center;
+    color: #ffffff; text-shadow: 0 8px 28px rgba(0,0,0,0.75);
+    margin-bottom: 34px; padding: 0 12px;
+  }
+  .price-hero-card {
+    width: 860px; padding: 38px 42px; border-radius: 34px;
+    background: var(--card); border: 2px solid rgba(100, 255, 218, 0.45);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.62);
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+  }
+  .route-big {
+    font-size: 38px; font-weight: 800; color: #e6f1ff; letter-spacing: 0.02em;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .route-big .arrow { color: var(--accent); font-size: 40px; }
+  .price-row {
+    display: flex; align-items: baseline; justify-content: center; gap: 28px;
+  }
+  .price-old {
+    font-size: 54px; font-weight: 700; color: var(--red);
+    text-decoration: line-through; text-decoration-thickness: 5px; opacity: 0.92;
+  }
+  .price-new {
+    font-size: 118px; font-weight: 900; color: var(--accent); line-height: 1;
+    letter-spacing: -0.03em; text-shadow: 0 0 36px rgba(100, 255, 218, 0.42);
+  }
+  .save-badge {
+    padding: 12px 28px; border-radius: 999px;
+    background: linear-gradient(90deg, #64ffda, #38ef7d);
+    color: #061326; font-size: 28px; font-weight: 900; letter-spacing: 0.02em;
+    box-shadow: 0 8px 28px rgba(100, 255, 218, 0.45);
+  }
+  .sub-meta {
+    font-size: 25px; font-weight: 600; color: var(--muted);
+  }
+
+  /* ACT 2: RADAR MAP + SPARKLINE */
+  .radar-card {
+    width: 900px; padding: 34px 36px; border-radius: 34px;
+    background: var(--card); border: 2px solid var(--line);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.62);
+    display: flex; flex-direction: column; gap: 22px;
+  }
+  .radar-head {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .radar-head h2 { font-size: 36px; font-weight: 800; color: #fff; }
+  .radar-head .pill {
+    padding: 8px 18px; border-radius: 999px; font-size: 22px; font-weight: 700;
+    background: rgba(100, 255, 218, 0.14); color: var(--accent); border: 1px solid var(--accent);
+  }
+  .map-box {
+    width: 100%; height: 290px; border-radius: 24px;
+    background: radial-gradient(circle at 50% 45%, rgba(28, 60, 108, 0.65), rgba(8, 20, 40, 0.95));
+    border: 1px solid rgba(100, 255, 218, 0.22); position: relative; overflow: hidden;
+  }
+  .spark-box {
+    width: 100%; height: 240px; border-radius: 24px; padding: 18px 22px;
+    background: rgba(7, 17, 34, 0.92); border: 1px solid rgba(136, 146, 176, 0.26);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .spark-hdr { display: flex; justify-content: space-between; font-size: 23px; font-weight: 700; color: var(--muted); }
+  .spark-hdr strong { color: var(--accent); }
+  .legs-row { display: flex; gap: 16px; }
+  .leg-chip {
+    flex: 1; padding: 16px 20px; border-radius: 18px;
+    background: rgba(17, 34, 64, 0.95); border: 1px solid rgba(100, 255, 218, 0.26);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .leg-chip small { font-size: 20px; color: var(--muted); font-weight: 600; }
+  .leg-chip strong { font-size: 30px; color: #fff; font-weight: 800; }
+  .leg-chip span { font-size: 26px; color: var(--accent); font-weight: 800; }
+
+  /* ACT 3: iPHONE MOCKUP + TELEGRAM PUSH + MINI APP */
+  .phone {
+    width: 560px; height: 830px; border-radius: 56px;
+    background: #071326; border: 8px solid #263c5e;
+    box-shadow: 0 34px 80px rgba(0, 0, 0, 0.72), 0 0 0 2px rgba(100, 255, 218, 0.22);
+    position: relative; overflow: hidden; padding: 26px 24px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .notch {
+    width: 160px; height: 28px; border-radius: 99px; background: #020812;
+    margin: 0 auto 4px;
+  }
+  .tg-push {
+    position: absolute; top: 44px; left: 20px; right: 20px; z-index: 10;
+    padding: 18px 20px; border-radius: 24px;
+    background: rgba(17, 37, 68, 0.98); border: 2px solid var(--accent);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+    display: flex; align-items: center; gap: 16px;
+    transform: translateY(-160px); opacity: 0;
+  }
+  .tg-ico {
+    width: 56px; height: 56px; border-radius: 16px; flex: 0 0 56px;
+    background: linear-gradient(135deg, #2aabee, #1b8ed1);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tg-push-txt { display: flex; flex-direction: column; gap: 3px; }
+  .tg-push-txt b { font-size: 22px; color: var(--accent); }
+  .tg-push-txt span { font-size: 20px; color: #f0f6ff; font-weight: 600; line-height: 1.25; }
+
+  .app-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 10px; border-bottom: 1px solid rgba(100,255,218,0.18);
+  }
+  .app-hdr .left { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 800; }
+  .app-hdr .badge {
+    padding: 6px 14px; border-radius: 99px; font-size: 17px; font-weight: 800;
+    background: rgba(100,255,218,0.15); color: var(--accent); border: 1px solid var(--accent);
+  }
+  .app-pills { display: flex; gap: 8px; flex-wrap: nowrap; overflow: hidden; }
+  .app-pill {
+    padding: 8px 14px; border-radius: 999px; font-size: 18px; font-weight: 700;
+    border: 1px solid rgba(136,146,176,0.35); color: var(--muted); white-space: nowrap;
+  }
+  .app-pill.on { background: var(--accent); color: #061326; border-color: var(--accent); }
+  .app-route-box {
+    padding: 16px 18px; border-radius: 20px; background: #102444;
+    border: 1px solid rgba(100,255,218,0.28); display: flex; flex-direction: column; gap: 10px;
+  }
+  .app-route-box .rline { display: flex; justify-content: space-between; align-items: center; font-size: 22px; font-weight: 700; }
+  .app-route-box .rline strong { color: var(--accent); font-size: 32px; }
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px;
+  }
+  .cal-cell {
+    height: 46px; border-radius: 10px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-size: 15px; font-weight: 700;
+    background: rgba(136,146,176,0.16); color: #cbd5e1;
+  }
+  .cal-cell.cheap { background: var(--accent); color: #061326; font-weight: 900; }
+  .cal-cell.mid { background: #1e3a66; color: #e2e8f0; }
+  .cal-cell.high { background: #475569; color: #fff; }
+  .mode-box {
+    padding: 16px 18px; border-radius: 18px;
+    background: rgba(100, 255, 218, 0.14); border: 2px solid var(--accent);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .mode-box b { font-size: 21px; color: var(--accent); }
+  .mode-box span { font-size: 17px; color: #d6e4f8; }
+  .app-cta {
+    margin-top: auto; width: 100%; padding: 18px; border-radius: 18px; text-align: center;
+    background: linear-gradient(90deg, #64ffda, #38ef7d); color: #061326;
+    font-size: 24px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase;
+  }
+
+  /* ACT 4: CTA OUTRO */
+  .cta-card {
+    width: 880px; padding: 48px 44px; border-radius: 38px;
+    background: var(--card2); border: 2.5px solid var(--accent);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72), 0 0 50px rgba(100, 255, 218, 0.18);
+    display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center;
+  }
+  .cta-logo {
+    width: 104px; height: 104px; border-radius: 28px;
+    background: #112240; border: 2px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 12px 34px rgba(100, 255, 218, 0.25);
+  }
+  .cta-handle { font-size: 46px; font-weight: 900; color: #fff; letter-spacing: -0.01em; }
+  .cta-sub { font-size: 30px; font-weight: 700; color: var(--accent); }
+  .cta-list {
+    width: 100%; display: flex; flex-direction: column; gap: 14px; text-align: left;
+    margin: 6px 0;
+  }
+  .cta-item {
+    padding: 18px 24px; border-radius: 20px;
+    background: rgba(10, 25, 47, 0.9); border: 1px solid rgba(100, 255, 218, 0.25);
+    font-size: 27px; font-weight: 700; color: #f1f7ff;
+  }
+  .cta-btn {
+    width: 100%; padding: 24px 24px; border-radius: 24px;
+    background: linear-gradient(90deg, #64ffda, #38ef7d); color: #061326;
+    font-size: 30px; font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 16px 40px rgba(100, 255, 218, 0.45);
+  }
+
+  /* KINETIC SUBTITLES — strictly inside safe zone y: 1185..1365 (< 1400) */
+  .subs-wrap {
+    position: absolute; top: 1185px; left: 56px; width: 968px; height: 180px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    pointer-events: none;
+  }
+  .subs-pill {
+    display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px;
+    padding: 18px 28px; border-radius: 24px;
+    background: rgba(6, 15, 30, 0.84); border: 1.5px solid rgba(100, 255, 218, 0.28);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    max-width: 940px;
+  }
+  .subs-pill:empty { display: none; }
+  .w {
+    font-size: 46px; font-weight: 900; line-height: 1.15;
+    color: #ffffff; text-shadow: 0 4px 14px rgba(0, 0, 0, 0.8);
+    transition: none;
+  }
+  .w.hi {
+    color: var(--accent);
+    transform: scale(1.08);
+    text-shadow: 0 0 22px rgba(100, 255, 218, 0.65);
+  }
+</style>
+</head>
+<body>
+  <div class="scrim-top"></div>
+  <div class="scrim-bot"></div>
+
+  <div class="progress-wrap"><div class="progress-fill" id="prog"></div></div>
+
+  <div class="brand-pill">
+    <div class="dot"></div>
+    <span>Flight Alert</span>
+    <small>@flightalertpro_bot</small>
+  </div>
+  <div class="tag-pill" id="topTag">OFERTA REAL</div>
+
+  <div class="stage">
+    <!-- ACT 1: SHOCK HOOK -->
+    <div class="act" id="act1">
+      <div class="hook-eyebrow" id="hookEyebrow">ALERTA REAL DETECTADA</div>
+      <div class="hook-title" id="hookTitle">¿Vuelo a Brasil por €169?</div>
+      <div class="price-hero-card">
+        <div class="route-big">
+          <span id="hFrom">Buenos Aires (EZE)</span>
+          <span class="arrow">➔</span>
+          <span id="hTo">Florianópolis (FLN)</span>
+        </div>
+        <div class="price-row">
+          <span class="price-old" id="hOld">€390</span>
+          <span class="price-new" id="hNew">€169</span>
+        </div>
+        <div class="save-badge" id="hSave">AHORRÁS €221</div>
+        <div class="sub-meta" id="hMeta">Detectado automáticamente en Telegram</div>
+      </div>
+    </div>
+
+    <!-- ACT 2: RADAR MAP + SPARKLINE -->
+    <div class="act" id="act2">
+      <div class="radar-card">
+        <div class="radar-head">
+          <h2 id="radarTitle">Radar de Tarifas en Vivo</h2>
+          <div class="pill" id="radarPill">CADA 3 HORAS</div>
+        </div>
+        <div class="map-box">
+          <svg id="mapSvg" width="828" height="290" viewBox="0 0 828 290"></svg>
+        </div>
+        <div class="legs-row" id="legsRow"></div>
+        <div class="spark-box">
+          <div class="spark-hdr">
+            <span id="sparkLeft">Evolución del precio</span>
+            <strong id="sparkRight">Techo €220 ✓</strong>
+          </div>
+          <svg id="sparkSvg" width="780" height="150" viewBox="0 0 780 150"></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACT 3: iPHONE + TELEGRAM NOTIFICATION + MINI APP -->
+    <div class="act" id="act3">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="tg-push" id="tgPush">
+          <div class="tg-ico">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="#fff"><path d="M21.5 3.5L2.8 10.7c-1.2.5-1.2 1.2-.2 1.5l4.8 1.5 11.1-7c.5-.3 1-.1.6.2l-9 8.1-.3 4.8c.5 0 .7-.2 1-.5l2.4-2.3 4.9 3.6c.9.5 1.5.2 1.8-.8l3.2-15.1c.3-1.3-.5-1.9-1.6-1.2z"/></svg>
+          </div>
+          <div class="tg-push-txt">
+            <b id="pushTitle">🔥 Bajó el precio · Flight Alert</b>
+            <span id="pushBody">EZE → FLN · €169 (Ahorrás €221 bajo tu techo)</span>
+          </div>
+        </div>
+
+        <div class="app-hdr">
+          <div class="left">
+            <svg width="34" height="34" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#112240"/><polygon points="5,16 27,6 13,18" fill="#64ffda"/><polygon points="13,18 27,6 20,26" fill="#64ffda" opacity="0.82"/><polygon points="13,18 16,25 18,20" fill="#3fcfae"/></svg>
+            <span>Flight Alert</span>
+          </div>
+          <div class="badge">PRO TRIAL</div>
+        </div>
+
+        <div class="app-pills" id="appPills">
+          <div class="app-pill on">🇧🇷 Brasil</div>
+          <div class="app-pill">🏝️ Caribe</div>
+          <div class="app-pill">🇺🇸 EE. UU.</div>
+          <div class="app-pill">🇨🇳 Asia</div>
+        </div>
+
+        <div class="app-route-box">
+          <div class="rline">
+            <span id="phoneRoute">EZE ➔ FLN</span>
+            <strong id="phonePrice">€169</strong>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <div class="mode-box">
+          <b>⚡ Aviso al bajar del techo</b>
+          <span>Sin esperar al resumen de las 21:00 + reporte PDF diario.</span>
+        </div>
+
+        <div class="app-cta">🔔 CREAR ALERTA GRATIS</div>
+      </div>
+    </div>
+
+    <!-- ACT 4: CTA OUTRO -->
+    <div class="act" id="act4">
+      <div class="cta-card">
+        <div class="cta-logo">
+          <svg width="64" height="64" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0a192f"/><polygon points="5,16 27,6 13,18" fill="#64ffda"/><polygon points="13,18 27,6 20,26" fill="#64ffda" opacity="0.82"/><polygon points="13,18 16,25 18,20" fill="#3fcfae"/></svg>
+        </div>
+        <div class="cta-handle">@flightalertpro_bot</div>
+        <div class="cta-sub" id="ctaSub">Probá Flight Alert gratis en Telegram</div>
+        <div class="cta-list">
+          <div class="cta-item">✅ 100% en Telegram · Sin instalar apps ni tarjeta</div>
+          <div class="cta-item">✅ Brasil, Caribe, EE. UU., Europa, China y Tailandia</div>
+          <div class="cta-item">✅ 7 días gratis de avisos al bajar del techo + PDF 21:00</div>
+        </div>
+        <div class="cta-btn" id="ctaBtn">LINK EN EL PERFIL · COMENTÁ "VUELO" ↗</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="subs-wrap">
+    <div class="subs-pill" id="subs"></div>
+  </div>
+
+<script>
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeOutBack = (t) => {
+    const x = clamp(t, 0, 1), c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+
+  let CFG = null;
+
+  function setup(cfg) {
+    CFG = cfg;
+    document.getElementById('topTag').textContent = cfg.topTag;
+    document.getElementById('hookEyebrow').textContent = cfg.hookEyebrow;
+    document.getElementById('hookTitle').textContent = cfg.hookTitle;
+    document.getElementById('hFrom').textContent = cfg.fromLabel;
+    document.getElementById('hTo').textContent = cfg.toLabel;
+    document.getElementById('hOld').textContent = '€' + cfg.priceOld;
+    document.getElementById('hSave').textContent = cfg.saveBadge;
+    document.getElementById('hMeta').textContent = cfg.hookMeta;
+
+    document.getElementById('radarTitle').textContent = cfg.radarTitle;
+    document.getElementById('radarPill').textContent = cfg.radarPill;
+    document.getElementById('sparkLeft').textContent = cfg.sparkLeft;
+    document.getElementById('sparkRight').textContent = cfg.sparkRight;
+
+    const legsRow = document.getElementById('legsRow');
+    legsRow.innerHTML = '';
+    (cfg.legs || []).forEach((l) => {
+      const div = document.createElement('div');
+      div.className = 'leg-chip';
+      div.innerHTML = `<small>${l.label}</small><strong>${l.route}</strong><span>${l.price}</span>`;
+      legsRow.appendChild(div);
+    });
+
+    document.getElementById('pushTitle').textContent = cfg.pushTitle;
+    document.getElementById('pushBody').textContent = cfg.pushBody;
+    document.getElementById('phoneRoute').textContent = cfg.phoneRoute;
+    document.getElementById('phonePrice').textContent = '€' + cfg.priceNew;
+    document.getElementById('ctaSub').textContent = cfg.ctaSub;
+    document.getElementById('ctaBtn').textContent = cfg.ctaBtn;
+
+    // Build pills
+    const pills = document.getElementById('appPills');
+    pills.innerHTML = '';
+    (cfg.pills || ['🇧🇷 Brasil', '🏝️ Caribe', '🇺🇸 EE. UU.', '🇨🇳 Asia']).forEach((p, idx) => {
+      const el = document.createElement('div');
+      el.className = 'app-pill' + (idx === (cfg.activePill || 0) ? ' on' : '');
+      el.textContent = p;
+      pills.appendChild(el);
+    });
+
+    // Build calendar cells
+    const cal = document.getElementById('calGrid');
+    cal.innerHTML = '';
+    const prices = cfg.calPrices || [310, 295, 240, 169, 175, 260, 340, 290, 220, 185, 169, 199, 275, 330];
+    const types = cfg.calTypes || ['mid','mid','mid','cheap','cheap','mid','high','mid','mid','cheap','cheap','mid','high','high'];
+    for (let i = 0; i < 14; i++) {
+      const c = document.createElement('div');
+      c.className = 'cal-cell ' + (types[i] || 'mid');
+      c.innerHTML = `<span>${i + 3}</span><small style="font-size:11px;opacity:.88">€${prices[i]}</small>`;
+      cal.appendChild(c);
+    }
+
+    // Build SVG map
+    const mapSvg = document.getElementById('mapSvg');
+    const pts = cfg.mapPoints; // [{x,y,code,city}]
+    let grid = '';
+    for (let x = 60; x < 828; x += 70) grid += `<line x1="${x}" y1="0" x2="${x}" y2="290" stroke="rgba(100,255,218,0.06)" stroke-width="1"/>`;
+    for (let y = 40; y < 290; y += 50) grid += `<line x1="0" y1="${y}" x2="828" y2="${y}" stroke="rgba(100,255,218,0.06)" stroke-width="1"/>`;
+    let pathD = '';
+    if (pts.length === 2) {
+      const mx = (pts[0].x + pts[1].x) / 2;
+      const my = Math.min(pts[0].y, pts[1].y) - 95;
+      pathD = `M ${pts[0].x} ${pts[0].y} Q ${mx} ${my} ${pts[1].x} ${pts[1].y}`;
+    } else if (pts.length === 3) {
+      const m1x = (pts[0].x + pts[1].x) / 2, m1y = Math.min(pts[0].y, pts[1].y) - 70;
+      const m2x = (pts[1].x + pts[2].x) / 2, m2y = Math.min(pts[1].y, pts[2].y) - 70;
+      pathD = `M ${pts[0].x} ${pts[0].y} Q ${m1x} ${m1y} ${pts[1].x} ${pts[1].y} Q ${m2x} ${m2y} ${pts[2].x} ${pts[2].y}`;
+    }
+    let nodes = pts.map((p, idx) => `
+      <circle cx="${p.x}" cy="${p.y}" r="18" fill="rgba(100,255,218,0.18)" id="ring${idx}"/>
+      <circle cx="${p.x}" cy="${p.y}" r="8" fill="#64ffda"/>
+      <text x="${p.x}" y="${p.y + 34}" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800">${p.code}</text>
+      <text x="${p.x}" y="${p.y + 56}" text-anchor="middle" fill="#9eb0d0" font-size="16" font-weight="600">${p.city}</text>
+    `).join('');
+    mapSvg.innerHTML = `
+      ${grid}
+      <path d="${pathD}" fill="none" stroke="rgba(100,255,218,0.22)" stroke-width="4" stroke-dasharray="8 8"/>
+      <path id="flightArc" d="${pathD}" fill="none" stroke="#64ffda" stroke-width="5" stroke-linecap="round"/>
+      ${nodes}
+      <g id="planeDot"><circle r="11" fill="#ffffff"/><circle r="6" fill="#0a192f"/></g>
+    `;
+
+    // Build SVG sparkline
+    const sp = document.getElementById('sparkSvg');
+    const vals = cfg.sparkVals || [390, 375, 410, 360, 385, 340, 290, 310, 250, 169];
+    const minV = Math.min(...vals) - 20, maxV = Math.max(...vals) + 20;
+    const coords = vals.map((v, i) => {
+      const x = 24 + (i / (vals.length - 1)) * 732;
+      const y = 132 - ((v - minV) / (maxV - minV)) * 110;
+      return { x, y, v };
+    });
+    const dLine = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+    const ceilY = 132 - ((cfg.sparkCeil - minV) / (maxV - minV)) * 110;
+    const last = coords[coords.length - 1];
+    sp.innerHTML = `
+      <line x1="20" y1="${ceilY.toFixed(1)}" x2="760" y2="${ceilY.toFixed(1)}" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="10 7"/>
+      <text x="26" y="${(ceilY - 8).toFixed(1)}" fill="#fbbf24" font-size="18" font-weight="700">TU TECHO €${cfg.sparkCeil}</text>
+      <path id="sparkPath" d="${dLine}" fill="none" stroke="#64ffda" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle id="sparkEnd" cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="10" fill="#64ffda" stroke="#061326" stroke-width="3"/>
+    `;
+  }
+
+  function showAct(id, t, tStart, tEnd) {
+    const el = document.getElementById(id);
+    if (t < tStart - 0.1 || t > tEnd + 0.15) {
+      el.style.opacity = '0';
+      return 0;
+    }
+    const fin = easeOut((t - tStart) / 0.35);
+    const fout = t > tEnd - 0.25 ? 1 - clamp((t - (tEnd - 0.25)) / 0.25, 0, 1) : 1;
+    const alpha = clamp(fin * fout, 0, 1);
+    const ty = (1 - fin) * 32;
+    const sc = 0.96 + fin * 0.04;
+    el.style.opacity = alpha.toFixed(3);
+    el.style.transform = `translateY(${ty.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+    return clamp((t - tStart) / Math.max(0.1, tEnd - tStart), 0, 1);
+  }
+
+  window.initPromo = setup;
+
+  window.renderAt = function (t) {
+    if (!CFG) return;
+    const dur = CFG.duration;
+    document.getElementById('prog').style.width = (clamp(t / dur, 0, 1) * 100).toFixed(2) + '%';
+
+    const [a1, a2, a3, a4] = CFG.acts;
+
+    // Act 1: Price drop counter
+    const p1 = showAct('act1', t, a1[0], a1[1]);
+    if (p1 > 0) {
+      const dropP = easeOut(clamp((t - a1[0] - 0.35) / 1.45, 0, 1));
+      const cur = Math.round(CFG.priceOld - (CFG.priceOld - CFG.priceNew) * dropP);
+      document.getElementById('hNew').textContent = '€' + cur.toLocaleString('es-AR');
+      const sb = document.getElementById('hSave');
+      const sScale = 0.85 + 0.15 * easeOutBack(clamp((t - a1[0] - 1.5) / 0.4, 0, 1));
+      sb.style.transform = `scale(${sScale.toFixed(3)})`;
+    }
+
+    // Act 2: Flight arc + Sparkline draw
+    const p2 = showAct('act2', t, a2[0], a2[1]);
+    if (p2 > 0) {
+      const arc = document.getElementById('flightArc');
+      const len = arc.getTotalLength();
+      const arcP = easeOut(clamp((t - a2[0] - 0.2) / 2.2, 0, 1));
+      arc.style.strokeDasharray = len;
+      arc.style.strokeDashoffset = (len * (1 - arcP)).toFixed(1);
+      const pt = arc.getPointAtLength(len * arcP);
+      document.getElementById('planeDot').setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+
+      const sp = document.getElementById('sparkPath');
+      const slen = sp.getTotalLength();
+      const spP = easeOut(clamp((t - a2[0] - 1.2) / 2.4, 0, 1));
+      sp.style.strokeDasharray = slen;
+      sp.style.strokeDashoffset = (slen * (1 - spP)).toFixed(1);
+      const pulse = 9 + Math.sin(t * 10) * 3;
+      const se = document.getElementById('sparkEnd');
+      se.style.opacity = spP > 0.92 ? '1' : '0';
+      se.setAttribute('r', pulse.toFixed(1));
+    }
+
+    // Act 3: iPhone + Telegram push drop
+    const p3 = showAct('act3', t, a3[0], a3[1]);
+    if (p3 > 0) {
+      const push = document.getElementById('tgPush');
+      const pushT = CFG.pushAt || (a3[0] + 1.0);
+      if (t >= pushT) {
+        const dp = easeOutBack(clamp((t - pushT) / 0.45, 0, 1));
+        push.style.opacity = clamp((t - pushT) / 0.15, 0, 1).toFixed(3);
+        push.style.transform = `translateY(${(-140 + 140 * dp).toFixed(1)}px)`;
+      } else {
+        push.style.opacity = '0';
+        push.style.transform = 'translateY(-140px)';
+      }
+    }
+
+    // Act 4: CTA pulse
+    const p4 = showAct('act4', t, a4[0], a4[1]);
+    if (p4 > 0) {
+      const btn = document.getElementById('ctaBtn');
+      const sc = 1 + Math.sin(t * 6) * 0.025;
+      btn.style.transform = `scale(${sc.toFixed(3)})`;
+    }
+
+    // Kinetic subtitles
+    const subs = document.getElementById('subs');
+    const chunks = CFG.subChunks || [];
+    let activeChunk = null;
+    for (let i = 0; i < chunks.length; i++) {
+      if (t >= chunks[i].start - 0.05 && t <= chunks[i].end + 0.18) {
+        activeChunk = chunks[i];
+        break;
+      }
+    }
+    if (!activeChunk) {
+      subs.innerHTML = '';
+    } else {
+      subs.innerHTML = activeChunk.words.map((w) => {
+        const isHi = t >= w.start - 0.03 && t <= w.end + 0.08;
+        return `<span class="w${isHi ? ' hi' : ''}">${w.text}</span>`;
+      }).join('');
+    }
+  };
+</script>
+</body>
+</html>
