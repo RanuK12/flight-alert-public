@@ -1,0 +1,2 @@
+# Falso positivo: token de Stripe inventado en un test de redacción de logs (no es una key real).
+9421645b2bfc036b99ec697e5f752f4f8c5c95b9:tests/admin-bot.test.js:stripe-access-token:126
