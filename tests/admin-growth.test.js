@@ -109,3 +109,27 @@ test('status: si growth() falla responde 200 con growthError y conserva ok/users
     spy.mockRestore();
   }
 });
+
+
+test('status: consultas de usuarios por día ART, únicos y sin staff', async () => {
+  clock.setNow(new Date('2026-10-24T00:00:00.000Z')); // 23/10 21:00 ART
+  const S = col('SearchLog');
+  const q = (id, at) => S.create({ telegramUserId: id, queryHash: `h${id}${at}`, at });
+  await q('1', '2026-10-23T12:00:00.000Z'); // hoy
+  await q('1', '2026-10-23T13:00:00.000Z'); // hoy, mismo usuario
+  await q('2', '2026-10-23T14:00:00.000Z'); // hoy
+  await q('2', '2026-10-23T02:00:00.000Z'); // 22/10 23:00 ART
+  await q('3', '2026-10-17T10:00:00.000Z'); // hace 6 días
+  await q('4', '2026-10-12T10:00:00.000Z'); // hace 11 días: fuera de 7 d, dentro de 14
+  await q('5', '2026-09-01T10:00:00.000Z'); // fuera de 14 días
+  await q('999', '2026-10-23T15:00:00.000Z'); // staff
+
+  const j = await status();
+  expect(j.searches.today).toBe(3);
+  expect(j.searches.usersByDay['2026-10-23']).toBe(2);
+  expect(j.searches.byDay['2026-10-22']).toBe(1);
+  expect(j.searches.last7d).toBe(5);
+  expect(j.searches.users7d).toBe(3);
+  expect(Object.keys(j.searches.byDay)).toHaveLength(14);
+  expect(Object.values(j.searches.byDay).reduce((a, b) => a + b, 0)).toBe(6);
+});

@@ -122,7 +122,37 @@ async function growth(staff) {
     last7d: await countReal(N, { sentAt: { $gte: since7 } }, staff),
   };
 
+  // Consultas de usuarios (SearchLog = búsquedas nuevas y exitosas; las repetidas en 24 h no cuentan).
+  // Por día ART, con usuarios únicos; staff excluido. Solo lee telegramUserId.
+  const S = col('SearchLog');
+  const searchByDay = {};
+  const searchUsersByDay = {};
+  let search7 = 0;
+  const searchUsers7 = new Set();
+  for (let i = 13; i >= 0; i -= 1) {
+    const from = new Date(todayStart.getTime() - i * art.DAY_MS);
+    const to = new Date(from.getTime() + art.DAY_MS);
+    const rows = (await S.find(
+      { at: { $gte: from.toISOString(), $lt: to.toISOString() } },
+      { telegramUserId: 1 },
+    ).lean()).filter(real);
+    const day = art.parts(from).day;
+    searchByDay[day] = rows.length;
+    searchUsersByDay[day] = new Set(rows.map((r) => String(r.telegramUserId))).size;
+    if (from >= since7) {
+      search7 += rows.length;
+      rows.forEach((r) => searchUsers7.add(String(r.telegramUserId)));
+    }
+  }
+
   return {
+    searches: {
+      today: searchByDay[art.parts(todayStart).day],
+      last7d: search7,
+      users7d: searchUsers7.size,
+      byDay: searchByDay,
+      usersByDay: searchUsersByDay,
+    },
     newUsers: { today: newToday, last7d: new7, byDay },
     activeAlerts: { total: routes.length, byOrigin },
     alertsSent: sent,
