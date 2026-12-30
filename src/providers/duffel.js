@@ -100,8 +100,17 @@ function mapOffer(o, q, eur, now) {
  */
 async function cheapest(q) {
   if (!enabled() || !q || !q.departureDate) return null;
-  const key = [q.origin, q.destination, q.departureDate, q.returnDate || ''].join('|');
   const now = clock.now();
+  const todayIso = now.toISOString().slice(0, 10);
+  if (String(q.departureDate) < todayIso) return null;
+  if (q.returnDate && String(q.returnDate) < String(q.departureDate)) return null;
+  const norm = (code) => {
+    const c = String(code || '').toUpperCase();
+    return c === 'BUE' ? 'EZE' : c;
+  };
+  const origin = norm(q.origin);
+  const destination = norm(q.destination);
+  const key = [origin, destination, q.departureDate, q.returnDate || ''].join('|');
   const hit = cache.get(key);
   if (hit && now.getTime() - hit.at < num('DUFFEL_CACHE_MIN', 30) * 60000) return hit.value;
   skipped = false;
@@ -109,8 +118,8 @@ async function cheapest(q) {
   if (!takeSlot(now.getTime())) { skipped = true; return null; }
   if (tickCalls !== null) tickCalls += 1;
   try {
-    const slices = [{ origin: q.origin, destination: q.destination, departure_date: q.departureDate }];
-    if (q.returnDate) slices.push({ origin: q.destination, destination: q.origin, departure_date: q.returnDate });
+    const slices = [{ origin, destination, departure_date: q.departureDate }];
+    if (q.returnDate) slices.push({ origin: destination, destination: origin, departure_date: q.returnDate });
     const res = await axios.post(`${BASE}${OFFER_PATH}`, { data: { slices, passengers: [{ type: 'adult' }], cabin_class: 'economy' } }, {
       params: { return_offers: true, supplier_timeout: 15000 },
       headers: { Authorization: `Bearer ${process.env.DUFFEL_ACCESS_TOKEN}`, 'Duffel-Version': 'v2', 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -122,13 +131,19 @@ async function cheapest(q) {
     let value = null;
     if (offers.length) {
       const best = offers[0];
-      value = mapOffer(best, q, await toEur(Number(best.total_amount), best.total_currency), now);
+      value = mapOffer(best, { ...q, origin, destination }, await toEur(Number(best.total_amount), best.total_currency), now);
     }
     cache.set(key, { at: now.getTime(), value });
     return value;
   } catch (err) {
     const status = err.response && err.response.status;
     if (status === 429) { blockedUntil = now.getTime() + 60000; skipped = true; }
+    if (status === 422) {
+      const detail = (err.response && err.response.data && err.response.data.errors && err.response.data.errors[0] && err.response.data.errors[0].message) || null;
+      cache.set(key, { at: now.getTime(), value: null });
+      logger.warn('duffel no respondió', { status, detail, error: err.message });
+      return null;
+    }
     logger.warn('duffel no respondió', { status: status || null, error: err.message });
     return null;
   }

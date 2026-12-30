@@ -91,16 +91,25 @@ async function growth(staff) {
   const todayStart = art.startOfArtDay(now);
   const since7 = new Date(todayStart.getTime() - 6 * art.DAY_MS);
 
-  // Usuarios nuevos: countDocuments por día ART (no carga la colección).
+  // Usuarios nuevos: una sola consulta de rango de 14 días ART (en vez de 14 secuenciales).
   const U = col('User');
+  const from14 = new Date(todayStart.getTime() - 13 * art.DAY_MS);
+  const toEnd = new Date(todayStart.getTime() + art.DAY_MS);
   const byDay = {};
-  let new7 = 0;
   for (let i = 13; i >= 0; i -= 1) {
-    const from = new Date(todayStart.getTime() - i * art.DAY_MS);
-    const to = new Date(from.getTime() + art.DAY_MS);
-    const n = await countReal(U, { createdAt: { $gte: from, $lt: to } }, staff);
-    byDay[art.parts(from).day] = n;
-    if (from >= since7) new7 += n;
+    byDay[art.parts(new Date(todayStart.getTime() - i * art.DAY_MS)).day] = 0;
+  }
+  const userRows = (await U.find(
+    { createdAt: { $gte: from14, $lt: toEnd } },
+    { telegramUserId: 1, createdAt: 1 },
+  ).lean()).filter(real);
+  let new7 = 0;
+  for (const row of userRows) {
+    if (!row.createdAt) continue;
+    const dt = new Date(row.createdAt);
+    const day = art.parts(dt).day;
+    if (Object.prototype.hasOwnProperty.call(byDay, day)) byDay[day] += 1;
+    if (dt >= since7) new7 += 1;
   }
   const newToday = byDay[art.parts(todayStart).day];
 
@@ -123,26 +132,37 @@ async function growth(staff) {
   };
 
   // Consultas de usuarios (SearchLog = búsquedas nuevas y exitosas; las repetidas en 24 h no cuentan).
-  // Por día ART, con usuarios únicos; staff excluido. Solo lee telegramUserId.
+  // Una sola consulta de rango de 14 días ART, agregada en memoria; staff excluido.
   const S = col('SearchLog');
   const searchByDay = {};
-  const searchUsersByDay = {};
+  const searchUserSets = {};
+  for (let i = 13; i >= 0; i -= 1) {
+    const day = art.parts(new Date(todayStart.getTime() - i * art.DAY_MS)).day;
+    searchByDay[day] = 0;
+    searchUserSets[day] = new Set();
+  }
+  const allSearchRows = (await S.find(
+    { at: { $gte: from14.toISOString(), $lt: toEnd.toISOString() } },
+    { telegramUserId: 1, at: 1 },
+  ).lean()).filter(real);
   let search7 = 0;
   const searchUsers7 = new Set();
-  for (let i = 13; i >= 0; i -= 1) {
-    const from = new Date(todayStart.getTime() - i * art.DAY_MS);
-    const to = new Date(from.getTime() + art.DAY_MS);
-    const rows = (await S.find(
-      { at: { $gte: from.toISOString(), $lt: to.toISOString() } },
-      { telegramUserId: 1 },
-    ).lean()).filter(real);
-    const day = art.parts(from).day;
-    searchByDay[day] = rows.length;
-    searchUsersByDay[day] = new Set(rows.map((r) => String(r.telegramUserId))).size;
-    if (from >= since7) {
-      search7 += rows.length;
-      rows.forEach((r) => searchUsers7.add(String(r.telegramUserId)));
+  for (const row of allSearchRows) {
+    if (!row.at) continue;
+    const dt = new Date(row.at);
+    const day = art.parts(dt).day;
+    if (Object.prototype.hasOwnProperty.call(searchByDay, day)) {
+      searchByDay[day] += 1;
+      searchUserSets[day].add(String(row.telegramUserId));
     }
+    if (dt >= since7) {
+      search7 += 1;
+      searchUsers7.add(String(row.telegramUserId));
+    }
+  }
+  const searchUsersByDay = {};
+  for (const day of Object.keys(searchUserSets)) {
+    searchUsersByDay[day] = searchUserSets[day].size;
   }
 
   return {

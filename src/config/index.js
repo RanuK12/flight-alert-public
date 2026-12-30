@@ -1,6 +1,8 @@
 'use strict';
 
-require('dotenv').config();
+if (!process.env.JEST_WORKER_ID && process.env.NODE_ENV !== 'test') {
+  require('dotenv').config();
+}
 const flags = require('./flags');
 const { paymentsMode } = require('../services/payments/mode');
 

@@ -138,7 +138,7 @@ describe('auditoría OVERSEER', () => {
   });
 
   test('schema IA: IATA desconocido y misma ciudad', () => {
-    const v = (o, d) => schema.validate({ origin: o, destination: d, departDate: '2026-12-10', adults: 1 });
+    const v = (o, d) => schema.validate({ origin: o, destination: d, departDate: '2027-06-10', adults: 1 });
     expect(v('EZE', 'JFK').ok).toBe(false);
     expect(v('ZZZ', 'MAD').ok).toBe(false);
     expect(v('MAD', 'MAD').ok).toBe(false);

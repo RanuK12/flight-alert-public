@@ -127,10 +127,12 @@ function routePage(route, lang, price, nonce = '') {
     ],
   };
   const desc = fill(t.meta_description, null, lang);
+  const ogImg = `${base}/assets/og.${landing.hashes.png}.png`;
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<title>${esc(t.title)}</title><meta name="description" content="${esc(desc)}">`
     + `<link rel="canonical" href="${esc(base + self)}">${alternates(base, route.path.es, route.path.en)}`
-    + `<meta property="og:type" content="article"><meta property="og:title" content="${esc(t.title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base + self)}">`
+    + `<meta property="og:type" content="article"><meta property="og:title" content="${esc(t.title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base + self)}"><meta property="og:image" content="${esc(ogImg)}">`
+    + `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t.title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(ogImg)}">`
     + `<style${n}>${landing.criticalCss()}</style><link rel="stylesheet" href="${css}">`
     + `<script type="application/ld+json"${n}>${ld(faqLd)}</script>`
     + `<script type="application/ld+json"${n}>${ld(crumbLd)}</script>`
@@ -192,10 +194,20 @@ const PRO_META = {
 
 function proHead() {
   const base = baseUrl();
+  const ogImg = `${base}/assets/og.${landing.hashes.png}.png`;
   return `<meta name="description" content="${esc(PRO_META.description)}">`
     + `<link rel="canonical" href="${esc(base)}/pro">`
     + `<link rel="alternate" hreflang="es" href="${esc(base)}/pro">`
-    + `<link rel="alternate" hreflang="x-default" href="${esc(base)}/pro">`;
+    + `<link rel="alternate" hreflang="x-default" href="${esc(base)}/pro">`
+    + `<meta property="og:type" content="website">`
+    + `<meta property="og:title" content="${esc(PRO_META.title)}">`
+    + `<meta property="og:description" content="${esc(PRO_META.description)}">`
+    + `<meta property="og:url" content="${esc(base)}/pro">`
+    + `<meta property="og:image" content="${esc(ogImg)}">`
+    + `<meta name="twitter:card" content="summary_large_image">`
+    + `<meta name="twitter:title" content="${esc(PRO_META.title)}">`
+    + `<meta name="twitter:description" content="${esc(PRO_META.description)}">`
+    + `<meta name="twitter:image" content="${esc(ogImg)}">`;
 }
 
 module.exports = { REMOVED, removedTarget, ROUTES, byPath, routePage, cachedPrice, sitemap, robots, htmlCache, HTML_CACHE, PRO_META, proHead, baseUrl, fill };

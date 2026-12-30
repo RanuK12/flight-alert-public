@@ -42,6 +42,7 @@ function fakeBot() { return { sendMessage: jest.fn(async () => ({})) }; }
 test('(3) adults llega a replySearch', async () => {
   const spy = jest.spyOn(buscar, 'replySearch').mockResolvedValue({ status: 200 });
   jest.resetModules();
+  require('../src/utils/clock').setNow(new Date('2026-10-22T12:00:00Z'));
   jest.doMock('../src/bot/handlers/buscar', () => ({ replySearch: spy }));
   const ns = require('../src/bot/handlers/naturalSearch');
   const bot = fakeBot();
